@@ -1,0 +1,118 @@
+# Parte 1 Episodio 4 - Cena no quarto da Bean
+# formato: personagem1 personagem2 sinal ambiente
+Bean luci 0 quartoDaBean
+
+# Parte 1 Episodio 4 - Cena no laboratório do Bruxerio
+# formato: personagem1 personagem2 sinal ambiente
+Bruxerio Ovaldo 0 laboratório
+Elfo Bruxerio - laboratório
+
+# Parte 1 Episodio 4 - Cena na sala do trono
+# formato: personagem1 personagem2 sinal ambiente
+Bean Zog 0 salaDoTrono
+
+# Parte 1 Episodio 4 - Cena na entrada do Castelo
+# formato: personagem1 personagem2 sinal ambiente
+Bean Zog 0 entradaDoCastelo
+Elfo Zog - entradaDoCastelo
+
+# Parte 1 Episodio 4 - Cena no quarto da Bean
+# formato: personagem1 personagem2 sinal ambiente
+Bean Luci + quartoDaBean
+
+# Parte 1 Episodio 4 - Cena no Spa
+# formato: personagem1 personagem2 sinal ambiente
+Zog Chaz - Spa
+
+# Parte 1 Episodio 4 - Cena na sala de reuniões 
+# formato: personagem1 personagem2 sinal ambiente
+Elfo Luci 0 salaDeReuniões
+
+# Parte 1 Episodio 4 - Cena na sala de festas
+# De 8:30 a 9:10
+# formato: personagem1 personagem2 sinal ambiente
+Bean Elfo + salaDeFestas
+
+# Parte 1 Episodio 4 - Cena na sala de festas
+# De 10:10 a 12:00
+# formato: personagem1 personagem2 sinal ambiente
+Luci Elfo + salaDeFestas
+
+# Parte 1 Episodio 4 - Cena na sala de festas
+# De 12:36 a 14:00
+# formato: personagem1 personagem2 sinal ambiente
+Bean Elfo 0 salaDeFestas
+
+# Parte 1 Episodio 4 - Cena no Spa
+# formato: personagem1 personagem2 sinal ambiente
+Zog Chaz - Spa
+
+# Parte 1 Episodio 4 - Cena na sala de festas
+# De 15:05 a 16:40
+# formato: personagem1 personagem2 sinal ambiente
+Bean Sven + salaDeFestas
+Elfo Sven - salaDeFestas
+
+# Parte 1 Episodio 4 - Cena na sala secreta
+# formato: personagem1 personagem2 sinal ambiente
+Ovaldo Elfo 0 salaSecreta
+Bruxerio Elfo 0 salaSecreta
+
+# Parte 1 Episodio 4 - Cena na quarto da Bean
+# formato: personagem1 personagem2 sinal ambiente
+Benta Bean + quartoDaBean
+Bean Sven + quartoDaBean
+
+# Parte 1 Episodio 4 - Cena na sala de festas
+# formato: personagem1 personagem2 sinal ambiente
+Bean Luci 0 salaDeFestas
+
+# Parte 1 Episodio 4 - Cena na quarto da Bean
+# formato: personagem1 personagem2 sinal ambiente
+Bean Elfo - quartoDaBean
+Sven Bean 0 quartoDaBean
+Sven Elfo + quartoDaBean
+
+# Parte 1 Episodio 4 - Cena nos corredores do castelo
+# formato: personagem1 personagem2 sinal ambiente
+Elfo Bean 0 castelo
+
+# Parte 1 Episodio 4 - Cena na sala de Festas
+# formato: personagem1 personagem2 sinal ambiente
+Sven Bean - salaDeFestas
+Sven Luci - salaDeFestas
+Sven Elfo - salaDeFestas
+
+# Parte 1 Episodio 4 - Cena no Spa
+# formato: personagem1 personagem2 sinal ambiente
+Zog Chaz - Spa
+
+# Parte 1 Episodio 4 - Cena na sala do Trono
+# formato: personagem1 personagem2 sinal ambiente
+Sven Bean + salaDoTrono
+Elfo Bean + salaDoTrono
+
+# Parte 1 Episodio 4 - Cena na entrada do Castelo
+# formato: personagem1 personagem2 sinal ambiente
+Bean Elfo + entradaDoCastelo
+Sven Bean - entradaDoCastelo
+Sven Elfo - entradaDoCastelo
+
+# Parte 1 Episodio 4 - Cena na sala do Trono
+# formato: personagem1 personagem2 sinal ambiente
+Sven Bean - salaDoTrono
+Bean Luci + salaDoTrono
+Elfo Bean + salaDoTrono
+Ovaldo Bean 0 salaDoTrono
+Zog Bean + salaDoTrono
+
+
+
+
+
+
+
+
+
+
+
