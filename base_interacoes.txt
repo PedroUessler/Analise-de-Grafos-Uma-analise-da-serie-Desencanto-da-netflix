@@ -1,0 +1,622 @@
+# =====================================================================
+# BASE DE INTERACOES - Desencanto (Disenchantment), Parte 1 (Netflix, 2018)
+# 45RPE - Resolucao de Problemas com Estruturas de Dados - UDESC
+# =====================================================================
+#
+# ESQUEMA (um registro por linha, 7 campos separados por UM espaco):
+#   personagem1 personagem2 sinal ambiente episodio cena origem
+#   personagem1/2 : identificador unico (so letras sem acento e algarismos), ver dicionario
+#   sinal         : + (positiva)  - (negativa)  0 (neutra)
+#   ambiente      : cenario/local da cena (CamelCase, sem acento)
+#   episodio      : 1 a 10 (Parte 1)
+#   cena          : numero sequencial da cena dentro do episodio (cada bloco "# Parte 1 Episodio N - ..." do arquivo original)
+#   origem        : arquivo e linha do registro nos arquivos originais (Episodio_NN:Lxx) -> rastreabilidade
+# Linhas iniciadas com # sao comentarios.
+#
+# DIRECIONALIDADE: rede NAO DIRECIONADA. Nenhum registro e direcionado; a ordem dos campos
+#   personagem1/personagem2 NAO tem significado (aqui esta em ordem alfabetica).
+#
+# DEFINICOES ADOTADAS PELA EQUIPE (arquivo Definicoes.md):
+#   INTERACAO: dois personagens realizam alguma acao entre si que impacta o contexto da cena.
+#     - Limite de 1 interacao por dupla de personagens por ambiente (dentro da cena); o tipo (sinal) e dado pelo contexto completo no ambiente.
+#     - Exemplo +: um salva a vida do outro, mesmo sem falarem. Exemplo -: a escolha de um magoa o outro.
+#     - Exemplo 0: conversam varias vezes, mas sem mudanca visivel na relacao.
+#     - NAO e interacao: dialogo simples que, se removido, nao altera o sentido da cena nem a relacao.
+#     - Inicio: quando um personagem inicia uma acao que impacta a cena. Termino: quando essa acao termina.
+#     - Conversas prolongadas contam como UMA interacao.
+#     - Acoes ambiguas: tratadas como NEUTRAS (0) em todos os casos.
+#   CENA: troca de ambiente em que dois ou mais personagens interagem entre si.
+#   AMBIENTE: conjunto de cenarios que especificam um local unico (o laboratorio do Bruxerio fica dentro do castelo).
+#   PERSONAGEM: ser vivo relevante para ao menos duas cenas, com nome definido e explicito na historia.
+#
+# CRITERIOS DE SINAL: + cooperativa/amistosa/de apoio; - hostil/conflituosa/de oposicao/que magoa; 0 neutra ou ambigua.
+#
+# DECISOES DE NORMALIZACAO (feitas na consolidacao dos 10 arquivos):
+#   1. Grafias unificadas: Bruxelio->Bruxerio; Dagmar->Dagnar (grafia do dicionario); lorenjo/ovaldo/jo/luci em minuscula; "Rei Elfo"->ReiElfo; Chas (dicionario) = Chaz (dados) -> ID Chaz.
+#   2. Elfo e o personagem principal, distinto de ReiElfo e Beijoca. Bruxa (casa de doces) e distinta de Bruxerio (bruxo do rei).
+#   3. Episodio_07.txt dizia "Episodio 6" no cabecalho; o episodio foi definido pelo nome do arquivo. O ep. 4 vem de Episodio_04_1.txt.
+#   4. Ambientes unificados por grafia (laboratorio/Laboratorio, barco/navio, corredor/CorredorDoCastelo, saladeFestas/SalaoDeFestas).
+#   5. Regra de 1 interacao por dupla/ambiente/cena: removida 1 duplicata (ep.10: Bean Ovaldo 0 e Ovaldo Bean 0).
+#   6. Ep.3, vulcao: "Jo Elfo -" e "Elfo Jo +" (mesma dupla, mesma cena, sinais opostos) fundidos em um registro 0 (acao ambigua = neutra).
+#   7. Personagens Fazendeiro e PapaiElfo EXCLUIDOS: nao tem nome proprio, nao constam no dicionario e aparecem em uma unica cena (ver linhas "# EXCLUIDO" no fim).
+#   8. Jo e Tess foram adicionados ao dicionario pela equipe (Jo: o maior exorcista de todos; Tess: uma "namorada" do Elfo por um tempo).
+#   9. CarlosAlberto, Fada e Malfo aparecem em uma unica cena com interacao registrada, mas constam no dicionario: mantidos (a confirmar).
+#  10. Ambiente Spa (ep.4, Zog e Chaz): local nao especificado na trama, fora da aldeia e do castelo -> macro-categoria propria.
+#
+# DICIONARIO DE PERSONAGENS (formato: "# P id | nome canonico"):
+# P Bean | Bean - princesa da Terra dos Sonhos, protagonista
+# P Elfo | Elfo - meio-elfo, amigo da princesa Bean
+# P Luci | Luci - demonio pessoal da Bean
+# P Zog | Zog - rei da Terra dos Sonhos
+# P Oona | Oona - rainha da Terra dos Sonhos e madrasta da Bean
+# P Benta | Benta - servente da princesa Bean
+# P Ovaldo | Ovaldo - conselheiro do rei
+# P Merquimio | Merquimio - 2o principe a receber a mao da princesa em casamento
+# P Bruxerio | Bruxerio - bruxo pessoal do rei
+# P Lorenjo | Lorenjo - rei de outra terra, pai de Carlos Alberto e Merquimio
+# P CarlosAlberto | Carlos Alberto - 1o principe escolhido como marido da Bean
+# P Beijoca | Beijoca - elfa que adora beijar
+# P ReiElfo | Rei dos Elfos
+# P Fada | Fada
+# P Stan | Stan - carrasco e marido da Benta
+# P Bruxa | Bruxa (a bruxa da casa de doces)
+# P Joao | Joao - do Joao e Maria
+# P Maria | Maria - do Joao e Maria
+# P Derek | Derek - meio-irmao mais novo da Bean
+# P Dagnar | Dagnar - rainha da Terra dos Sonhos, antes envenenada e em forma de pedra
+# P Malfo | Malfo - o filosofo
+# P Grifo | Grifo - a ultima femea da especie
+# P Sven | Sven - gerente regional dos Vikins terrestres
+# P Chaz | Chaz (grafado "Chas" no dicionario)
+# P Jo | Jo - o maior exorcista de todos
+# P Tess | Tess - uma "namorada" do Elfo por um tempo
+#
+# MACRO-CATEGORIAS DE AMBIENTE (formato: "# M ambiente | categoria"):
+# M Aldeia | Aldeia (Dreamland)
+# M AlredoresDaAldeia | Aldeia (Dreamland)
+# M AreaDeFestas | Aldeia (Dreamland)
+# M Banheiro | Castelo e arredores
+# M BeiraDoMundo | Natureza / jornada
+# M CasaDaBenta | Aldeia (Dreamland)
+# M CasaDaBruxa | Natureza / jornada
+# M CasaDeEctasy | Natureza / jornada
+# M CasaDoPantano | Viagem / Dunkmire
+# M CasaNovaDaBruxa | Natureza / jornada
+# M CasquinhaDoDiabo | Natureza / jornada
+# M Castelo | Castelo e arredores
+# M CavernaDeQueijos | Natureza / jornada
+# M Cemiterio | Aldeia (Dreamland)
+# M Ceu | Natureza / jornada
+# M CidadePerdida | Natureza / jornada
+# M CorredorDoCastelo | Castelo e arredores
+# M CovaDaPeste | Natureza / jornada
+# M Cozinha | Castelo e arredores
+# M Cripta | Castelo e arredores
+# M Deserto | Natureza / jornada
+# M EntradaDoCastelo | Castelo e arredores
+# M EntradaDoReinoDunkmire | Viagem / Dunkmire
+# M Escritorio | Castelo e arredores
+# M Floresta | Natureza / jornada
+# M FlorestaDosElfos | Natureza / jornada
+# M Igreja | Aldeia (Dreamland)
+# M Jardim | Castelo e arredores
+# M Laboratorio | Castelo e arredores
+# M Monasterio | Aldeia (Dreamland)
+# M Navio | Viagem / Dunkmire
+# M Pantano | Viagem / Dunkmire
+# M PorDoSol | Natureza / jornada
+# M PortaoDoCastelo | Castelo e arredores
+# M Praca | Aldeia (Dreamland)
+# M Prisao | Aldeia (Dreamland)
+# M QuartoDaBean | Castelo e arredores
+# M QuartoDoDerek | Castelo e arredores
+# M QuartoDoZog | Castelo e arredores
+# M Restaurante | Viagem / Dunkmire
+# M RetiroMestreDosDesejos | Natureza / jornada
+# M SalaDeReunioes | Castelo e arredores
+# M SalaDoCristal | Castelo e arredores
+# M SalaDoTrono | Castelo e arredores
+# M SalaSecreta | Castelo e arredores
+# M SalaoDeFestas | Castelo e arredores
+# M SalaoDunkmire | Viagem / Dunkmire
+# M Spa | Local nao especificado (fora da aldeia e do castelo)
+# M Taverna | Aldeia (Dreamland)
+# M TeatroDunkmire | Viagem / Dunkmire
+# M Vulcao | Natureza / jornada
+#
+# REGISTROS
+
+# Ep01 Cena01 - Cena na parte de fora da Taverna
+Bean Ovaldo 0 Aldeia 1 1 Episodio_01:L4
+# Ep01 Cena02 - Cena no Castelo
+Bean Zog - SalaDoTrono 1 2 Episodio_01:L8
+Bean Oona 0 SalaDoTrono 1 2 Episodio_01:L9
+Bean Benta 0 QuartoDaBean 1 2 Episodio_01:L10
+# Ep01 Cena03 - Cena na Floresta dos Elfos
+Beijoca Elfo + FlorestaDosElfos 1 3 Episodio_01:L14
+# Ep01 Cena04 - Cena na área de festa
+Bean Luci - AreaDeFestas 1 4 Episodio_01:L18
+# Ep01 Cena05 - 2° Cena na Floresta dos Elfos
+Beijoca Elfo + FlorestaDosElfos 1 5 Episodio_01:L22
+Elfo ReiElfo - FlorestaDosElfos 1 5 Episodio_01:L23
+# Ep01 Cena06 - 2° Cena na área de festa
+Bean Luci - AreaDeFestas 1 6 Episodio_01:L27
+# Ep01 Cena07 - 3° Cena na Floresta dos Elfos
+Beijoca Elfo + FlorestaDosElfos 1 7 Episodio_01:L31
+# Ep01 Cena08 - Cena no corredor do castelo.
+Bean Oona 0 CorredorDoCastelo 1 8 Episodio_01:L35
+# Ep01 Cena10 - Cena na igreja
+Bean Luci + Igreja 1 10 Episodio_01:L43
+Bean Zog - Igreja 1 10 Episodio_01:L44
+Bean CarlosAlberto - Igreja 1 10 Episodio_01:L45
+Lorenjo Zog + Igreja 1 10 Episodio_01:L46
+Bean Merquimio 0 Igreja 1 10 Episodio_01:L47
+Bruxerio Zog 0 Igreja 1 10 Episodio_01:L48
+Ovaldo Zog 0 Igreja 1 10 Episodio_01:L49
+Merquimio Zog + Igreja 1 10 Episodio_01:L50
+# Ep01 Cena11 - Cena geral de perseguição na aldeia
+Bean Elfo + Aldeia 1 11 Episodio_01:L55
+Bean Luci + Aldeia 1 11 Episodio_01:L56
+Elfo Luci + Aldeia 1 11 Episodio_01:L57
+# Ep01 Cena12 - Cena na floresta
+Bean Fada + Floresta 1 12 Episodio_01:L61
+Bean Elfo 0 Floresta 1 12 Episodio_01:L62
+Bean Luci 0 Floresta 1 12 Episodio_01:L63
+Elfo Luci 0 Floresta 1 12 Episodio_01:L64
+# Ep01 Cena13 - Cena no retiro do mestre dos desejos
+Bean Elfo + RetiroMestreDosDesejos 1 13 Episodio_01:L68
+Bean Merquimio 0 RetiroMestreDosDesejos 1 13 Episodio_01:L69
+Bean Luci 0 RetiroMestreDosDesejos 1 13 Episodio_01:L70
+# Ep02 Cena01 - Cena no retiro do mestre dos desejos
+Bean Luci + RetiroMestreDosDesejos 2 1 Episodio_02:L3
+Bean Elfo + RetiroMestreDosDesejos 2 1 Episodio_02:L4
+# Ep02 Cena02 - Cena na sala do trono
+Luci Zog - Castelo 2 2 Episodio_02:L8
+Elfo Zog 0 Castelo 2 2 Episodio_02:L9
+Bean Zog - Castelo 2 2 Episodio_02:L10
+# Ep02 Cena03 - Cena na banheira
+Bean Benta 0 Banheiro 2 3 Episodio_02:L14
+# Ep02 Cena04 - Cena no laboratório do Bruxélio
+Bruxerio Zog + Laboratorio 2 4 Episodio_02:L18
+# Ep02 Cena05 - Cena no quarto da Bean
+Bean Luci 0 QuartoDaBean 2 5 Episodio_02:L22
+Bean Elfo 0 QuartoDaBean 2 5 Episodio_02:L23
+# Ep02 Cena06 - Cena na aldeia
+Bean Elfo 0 Aldeia 2 6 Episodio_02:L27
+# Ep02 Cena07 - Cena no laboratório do Bruxélio
+Bruxerio Elfo - Laboratorio 2 7 Episodio_02:L31
+Bruxerio Zog 0 Laboratorio 2 7 Episodio_02:L32
+# Ep02 Cena08 - Cena nos alredores da aldeia
+Bean Merquimio 0 Aldeia 2 8 Episodio_02:L36
+# Ep02 Cena09 - Cena no laboratório do Bruxélio
+Bean Zog - Laboratorio 2 9 Episodio_02:L40
+Bruxerio Elfo - Laboratorio 2 9 Episodio_02:L41
+Bean Elfo + Laboratorio 2 9 Episodio_02:L42
+# Ep02 Cena10 - Cena no alto mar de dia
+#   obs: De 14:15 a 15:30
+Bean Merquimio 0 Navio 2 10 Episodio_02:L47
+# Ep02 Cena11 - Cena no alto mar de noite
+#   obs: De 15:31 a 18:30
+Bean Elfo 0 Navio 2 11 Episodio_02:L52
+Elfo Luci - Navio 2 11 Episodio_02:L53
+Bean Merquimio 0 Navio 2 11 Episodio_02:L54
+# Ep02 Cena12 - Cena no alto mar de noite
+#   obs: De 18:31 a 21:00
+Bean Luci - Navio 2 12 Episodio_02:L59
+Bean Elfo - Navio 2 12 Episodio_02:L60
+Bean Merquimio + Navio 2 12 Episodio_02:L61
+Luci Merquimio + Navio 2 12 Episodio_02:L62
+Elfo Merquimio + Navio 2 12 Episodio_02:L63
+# Ep02 Cena13 - Cena na sala do trono mais quarto da Bean
+Merquimio Zog - Castelo 2 13 Episodio_02:L67
+Bean Elfo + QuartoDaBean 2 13 Episodio_02:L68
+# Ep02 Cena14 - Cena no laboratório do Bruxélio
+Elfo Merquimio - Laboratorio 2 14 Episodio_02:L72
+# Ep02 Cena15 - Cena na Igreja
+Bean Zog + Igreja 2 15 Episodio_02:L76
+Lorenjo Zog - Igreja 2 15 Episodio_02:L77
+Bean Luci + Igreja 2 15 Episodio_02:L78
+Bean Elfo + Igreja 2 15 Episodio_02:L79
+# Ep03 Cena01 - cena na aldeia e alredores
+Bean Luci + Aldeia 3 1 Episodio_03:L3
+Bean Elfo 0 AlredoresDaAldeia 3 1 Episodio_03:L4
+# Ep03 Cena02 - cena no portão do castelo
+Bean Luci 0 PortaoDoCastelo 3 2 Episodio_03:L8
+Bean Elfo 0 PortaoDoCastelo 3 2 Episodio_03:L9
+# Ep03 Cena03 - cena na cozinha
+Bean Luci 0 Cozinha 3 3 Episodio_03:L13
+Bean Elfo 0 Cozinha 3 3 Episodio_03:L14
+Ovaldo Zog 0 Cozinha 3 3 Episodio_03:L15
+# Ep03 Cena04 - cena nos corredores
+Ovaldo Zog 0 CorredorDoCastelo 3 4 Episodio_03:L19
+Oona Zog - CorredorDoCastelo 3 4 Episodio_03:L20
+# Ep03 Cena05 - cena no quarto da Bean
+Bean Luci + QuartoDaBean 3 5 Episodio_03:L24
+# Ep03 Cena06 - cena no banheiro
+Bean Luci + Banheiro 3 6 Episodio_03:L28
+Elfo Luci 0 Banheiro 3 6 Episodio_03:L29
+# Ep03 Cena07 - cena no quarto da Bean
+Bean Luci + QuartoDaBean 3 7 Episodio_03:L33
+Bean Elfo + QuartoDaBean 3 7 Episodio_03:L34
+# Ep03 Cena08 - cena na aldeia
+Bean Elfo 0 Aldeia 3 8 Episodio_03:L38
+Bean Luci 0 Aldeia 3 8 Episodio_03:L39
+Elfo Luci + Aldeia 3 8 Episodio_03:L40
+# Ep03 Cena09 - Cena na Igreja
+Bean Luci 0 Cripta 3 9 Episodio_03:L44
+# Ep03 Cena10 - Cena na sala do trono
+Bean Zog - SalaDoTrono 3 10 Episodio_03:L48
+Elfo Zog + SalaDoTrono 3 10 Episodio_03:L49
+# Ep03 Cena11 - cena no quarto da Bean
+Bean Luci 0 QuartoDaBean 3 11 Episodio_03:L53
+# Ep03 Cena12 - cena na sala de reuniões
+Bruxerio Zog + SalaDeReunioes 3 12 Episodio_03:L57
+Ovaldo Zog 0 SalaDeReunioes 3 12 Episodio_03:L58
+# Ep03 Cena13 - Cena no laboratório do Bruxélio
+Bean Zog - Laboratorio 3 13 Episodio_03:L62
+Bean Bruxerio - Laboratorio 3 13 Episodio_03:L63
+Bean Elfo 0 Laboratorio 3 13 Episodio_03:L64
+# Ep03 Cena14 - Cena na sala do trono
+Bruxerio Zog 0 SalaDoTrono 3 14 Episodio_03:L68
+Ovaldo Zog 0 SalaDoTrono 3 14 Episodio_03:L69
+# Ep03 Cena15 - Cena na entrada do castelo
+Jo Zog - EntradaDoCastelo 3 15 Episodio_03:L73
+Jo Ovaldo - EntradaDoCastelo 3 15 Episodio_03:L74
+Bruxerio Jo - EntradaDoCastelo 3 15 Episodio_03:L75
+Jo Oona - EntradaDoCastelo 3 15 Episodio_03:L76
+# Ep03 Cena16 - cena no quarto da Bean
+Jo Luci - QuartoDaBean 3 16 Episodio_03:L80
+Bean Luci + QuartoDaBean 3 16 Episodio_03:L81
+Bean Jo 0 QuartoDaBean 3 16 Episodio_03:L82
+# Ep03 Cena17 - cena no jardim
+Bean Elfo + Jardim 3 17 Episodio_03:L86
+Bean Zog 0 Jardim 3 17 Episodio_03:L87
+Bean Ovaldo 0 Jardim 3 17 Episodio_03:L88
+# Ep03 Cena18 - cena na aldeia
+Bean Elfo 0 Aldeia 3 18 Episodio_03:L92
+# Ep03 Cena19 - cena na floresta
+Bean Elfo + Floresta 3 19 Episodio_03:L96
+# Ep03 Cena20 - cena no vulcão
+Jo Luci - Vulcao 3 20 Episodio_03:L100
+Bean Luci + Vulcao 3 20 Episodio_03:L101
+Bean Jo - Vulcao 3 20 Episodio_03:L102
+Bean Elfo + Vulcao 3 20 Episodio_03:L103
+#   obs: sinais conflitantes (- e +) na mesma dupla/ambiente/cena (linhas 104 e 105) -> acao ambigua = neutra (0)
+Elfo Jo 0 Vulcao 3 20 Episodio_03:L104
+# Ep04 Cena01 - Cena no quarto da Bean
+Bean Luci 0 QuartoDaBean 4 1 Episodio_04_1:L3
+# Ep04 Cena02 - Cena no laboratório do Bruxerio
+Bruxerio Ovaldo 0 Laboratorio 4 2 Episodio_04_1:L7
+Bruxerio Elfo - Laboratorio 4 2 Episodio_04_1:L8
+# Ep04 Cena03 - Cena na sala do trono
+Bean Zog 0 SalaDoTrono 4 3 Episodio_04_1:L12
+# Ep04 Cena04 - Cena na entrada do Castelo
+Bean Zog 0 EntradaDoCastelo 4 4 Episodio_04_1:L16
+Elfo Zog - EntradaDoCastelo 4 4 Episodio_04_1:L17
+# Ep04 Cena05 - Cena no quarto da Bean
+Bean Luci + QuartoDaBean 4 5 Episodio_04_1:L21
+# Ep04 Cena06 - Cena no Spa
+Chaz Zog - Spa 4 6 Episodio_04_1:L25
+# Ep04 Cena07 - Cena na sala de reuniões
+Elfo Luci 0 SalaDeReunioes 4 7 Episodio_04_1:L29
+# Ep04 Cena08 - Cena na sala de festas
+#   obs: De 8:30 a 9:10
+Bean Elfo + SalaoDeFestas 4 8 Episodio_04_1:L34
+# Ep04 Cena09 - Cena na sala de festas
+#   obs: De 10:10 a 12:00
+Elfo Luci + SalaoDeFestas 4 9 Episodio_04_1:L39
+# Ep04 Cena10 - Cena na sala de festas
+#   obs: De 12:36 a 14:00
+Bean Elfo 0 SalaoDeFestas 4 10 Episodio_04_1:L44
+# Ep04 Cena11 - Cena no Spa
+Chaz Zog - Spa 4 11 Episodio_04_1:L48
+# Ep04 Cena12 - Cena na sala de festas
+#   obs: De 15:05 a 16:40
+Bean Sven + SalaoDeFestas 4 12 Episodio_04_1:L53
+Elfo Sven - SalaoDeFestas 4 12 Episodio_04_1:L54
+# Ep04 Cena13 - Cena na sala secreta
+Elfo Ovaldo 0 SalaSecreta 4 13 Episodio_04_1:L58
+Bruxerio Elfo 0 SalaSecreta 4 13 Episodio_04_1:L59
+# Ep04 Cena14 - Cena na quarto da Bean
+Bean Benta + QuartoDaBean 4 14 Episodio_04_1:L63
+Bean Sven + QuartoDaBean 4 14 Episodio_04_1:L64
+# Ep04 Cena15 - Cena na sala de festas
+Bean Luci 0 SalaoDeFestas 4 15 Episodio_04_1:L68
+# Ep04 Cena16 - Cena na quarto da Bean
+Bean Elfo - QuartoDaBean 4 16 Episodio_04_1:L72
+Bean Sven 0 QuartoDaBean 4 16 Episodio_04_1:L73
+Elfo Sven + QuartoDaBean 4 16 Episodio_04_1:L74
+# Ep04 Cena17 - Cena nos corredores do castelo
+Bean Elfo 0 Castelo 4 17 Episodio_04_1:L78
+# Ep04 Cena18 - Cena na sala de Festas
+Bean Sven - SalaoDeFestas 4 18 Episodio_04_1:L82
+Luci Sven - SalaoDeFestas 4 18 Episodio_04_1:L83
+Elfo Sven - SalaoDeFestas 4 18 Episodio_04_1:L84
+# Ep04 Cena19 - Cena no Spa
+Chaz Zog - Spa 4 19 Episodio_04_1:L88
+# Ep04 Cena20 - Cena na sala do Trono
+Bean Sven + SalaDoTrono 4 20 Episodio_04_1:L92
+Bean Elfo + SalaDoTrono 4 20 Episodio_04_1:L93
+# Ep04 Cena21 - Cena na entrada do Castelo
+Bean Elfo + EntradaDoCastelo 4 21 Episodio_04_1:L97
+Bean Sven - EntradaDoCastelo 4 21 Episodio_04_1:L98
+Elfo Sven - EntradaDoCastelo 4 21 Episodio_04_1:L99
+# Ep04 Cena22 - Cena na sala do Trono
+Bean Sven - SalaDoTrono 4 22 Episodio_04_1:L103
+Bean Luci + SalaDoTrono 4 22 Episodio_04_1:L104
+Bean Elfo + SalaDoTrono 4 22 Episodio_04_1:L105
+Bean Ovaldo 0 SalaDoTrono 4 22 Episodio_04_1:L106
+Bean Zog + SalaDoTrono 4 22 Episodio_04_1:L107
+# Ep05 Cena01 - Cena no monastério
+Bean Luci 0 Monasterio 5 1 Episodio_05:L3
+# Ep05 Cena02 - Cena na entrada do castelo
+Bean Zog - EntradaDoCastelo 5 2 Episodio_05:L7
+# Ep05 Cena03 - Cena na aldeia
+Bean Luci 0 Aldeia 5 3 Episodio_05:L11
+Bean Benta + Aldeia 5 3 Episodio_05:L12
+# Ep05 Cena04 - Cena na casa da benta
+Bean Benta + CasaDaBenta 5 4 Episodio_05:L16
+Benta Elfo + CasaDaBenta 5 4 Episodio_05:L17
+# Ep05 Cena05 - Cena na aldeia
+Bean Luci 0 Aldeia 5 5 Episodio_05:L21
+# Ep05 Cena06 - Cena na casa da benta
+Bean Stan + CasaDaBenta 5 6 Episodio_05:L25
+# Ep05 Cena07 - Cena na sala de tortura
+Bean Stan 0 Prisao 5 7 Episodio_05:L29
+# Ep05 Cena08 - Cena na casa da benta
+Benta Elfo - CasaDaBenta 5 8 Episodio_05:L33
+# Ep05 Cena09 - Cena na sala de tortura
+Bean Stan 0 Prisao 5 9 Episodio_05:L37
+# Ep05 Cena10 - Cena na casa da benta
+Benta Elfo - CasaDaBenta 5 10 Episodio_05:L41
+# Ep05 Cena11 - Cena na praça
+Bean Bruxa + Praca 5 11 Episodio_05:L45
+Bean Stan - Praca 5 11 Episodio_05:L46
+# Ep05 Cena12 - Cena na floresta
+Bean Luci 0 Floresta 5 12 Episodio_05:L50
+# Ep05 Cena13 - Cena na casa da bruxa
+Elfo Joao - CasaDaBruxa 5 13 Episodio_05:L54
+Elfo Maria - CasaDaBruxa 5 13 Episodio_05:L55
+Joao Maria + CasaDaBruxa 5 13 Episodio_05:L56
+Bean Joao - CasaDaBruxa 5 13 Episodio_05:L57
+Bean Maria - CasaDaBruxa 5 13 Episodio_05:L58
+Elfo Luci + CasaDaBruxa 5 13 Episodio_05:L59
+# Ep05 Cena14 - Cena no porão da casa da bruxa
+Bean Joao - CasaDaBruxa 5 14 Episodio_05:L63
+Bean Maria - CasaDaBruxa 5 14 Episodio_05:L64
+Bean Elfo + CasaDaBruxa 5 14 Episodio_05:L65
+Bean Luci 0 CasaDaBruxa 5 14 Episodio_05:L66
+# Ep05 Cena15 - Cena na praça
+Bean Bruxa + Praca 5 15 Episodio_05:L70
+Bean Zog + Praca 5 15 Episodio_05:L71
+# Ep06 Cena01 - Cena na entrada do Castelo
+Ovaldo Zog 0 EntradaDoCastelo 6 1 Episodio_06:L3
+Derek Zog 0 EntradaDoCastelo 6 1 Episodio_06:L4
+# Ep06 Cena02 - Cena na taverna
+Bean Luci + Taverna 6 2 Episodio_06:L8
+Elfo Luci + Taverna 6 2 Episodio_06:L9
+Bean Elfo 0 Taverna 6 2 Episodio_06:L10
+# Ep06 Cena03 - Cena no quarto da Bean
+Elfo Luci 0 Castelo 6 3 Episodio_06:L14
+Bean Zog + QuartoDaBean 6 3 Episodio_06:L15
+# Ep06 Cena04 - Cena no quarto do Zog
+Oona Zog + QuartoDoZog 6 4 Episodio_06:L19
+Derek Zog 0 QuartoDoZog 6 4 Episodio_06:L20
+Ovaldo Zog + QuartoDoZog 6 4 Episodio_06:L21
+# Ep06 Cena05 - Cena no barco
+Bean Luci 0 Navio 6 5 Episodio_06:L25
+Elfo Luci 0 Navio 6 5 Episodio_06:L26
+Bean Elfo 0 Navio 6 5 Episodio_06:L27
+# Ep06 Cena06 - Entrada do reino de dunkmire
+Bean Oona 0 Navio 6 6 Episodio_06:L31
+Bean Zog 0 EntradaDoReinoDunkmire 6 6 Episodio_06:L32
+# Ep06 Cena07 - Cena no teatro de Dunkmire
+Bean Zog + TeatroDunkmire 6 7 Episodio_06:L36
+# Ep06 Cena08 - Cena no restaurante
+Bean Luci - Restaurante 6 8 Episodio_06:L40
+# Ep06 Cena09 - Cena no salao
+Bean Zog - SalaoDunkmire 6 9 Episodio_06:L44
+Elfo Luci - SalaoDunkmire 6 9 Episodio_06:L45
+Derek Zog 0 SalaoDunkmire 6 9 Episodio_06:L46
+# Ep06 Cena10 - Entrada do reino de dunkmire
+Bean Zog - EntradaDoReinoDunkmire 6 10 Episodio_06:L50
+Derek Oona 0 EntradaDoReinoDunkmire 6 10 Episodio_06:L51
+# Ep06 Cena11 - Cena no pântano de Dunkmire
+Derek Zog 0 Pantano 6 11 Episodio_06:L55
+Elfo Luci - Pantano 6 11 Episodio_06:L56
+Bean Elfo - Pantano 6 11 Episodio_06:L57
+Bean Luci - Pantano 6 11 Episodio_06:L58
+# Ep06 Cena12 - Cena na casa do pântano de Dunkmire
+Derek Zog 0 CasaDoPantano 6 12 Episodio_06:L62
+# Ep06 Cena13 - Cena no pântano de Dunkmire
+Bean Zog + Pantano 6 13 Episodio_06:L66
+Bean Derek + Pantano 6 13 Episodio_06:L67
+Bean Luci + Pantano 6 13 Episodio_06:L68
+Bean Elfo + Pantano 6 13 Episodio_06:L69
+# Ep06 Cena14 - Cena nos alredores da aldeia
+Elfo Luci + AlredoresDaAldeia 6 14 Episodio_06:L73
+Bean Zog + AlredoresDaAldeia 6 14 Episodio_06:L74
+Derek Zog + AlredoresDaAldeia 6 14 Episodio_06:L75
+# Ep07 Cena01 - Cena na cova da peste
+Bean Elfo + CovaDaPeste 7 1 Episodio_07:L3
+Bean Luci + CovaDaPeste 7 1 Episodio_07:L4
+Elfo Luci + CovaDaPeste 7 1 Episodio_07:L5
+# Ep07 Cena02 - Cena na aldeia
+Bean Elfo 0 Aldeia 7 2 Episodio_07:L9
+# Ep07 Cena03 - Cena na casa de ectasy
+Bean Elfo + CasaDeEctasy 7 3 Episodio_07:L13
+Elfo Luci + CasaDeEctasy 7 3 Episodio_07:L14
+# Ep07 Cena04 - Cena nos corredores do Castelo
+Bean Luci 0 Castelo 7 4 Episodio_07:L18
+# Ep07 Cena05 - Cena na entrada do castelo
+Bean Elfo + EntradaDoCastelo 7 5 Episodio_07:L22
+Elfo Luci 0 EntradaDoCastelo 7 5 Episodio_07:L23
+Bean Zog 0 EntradaDoCastelo 7 5 Episodio_07:L24
+# Ep07 Cena06 - Cena na caverna abaixo do castelo
+Elfo Tess 0 CavernaDeQueijos 7 6 Episodio_07:L28
+# Ep07 Cena07 - Cena na sala de cristal
+Luci Merquimio + SalaDoCristal 7 7 Episodio_07:L32
+# Ep07 Cena08 - Cena na caverna abaixo do castelo
+Bean Elfo 0 CavernaDeQueijos 7 8 Episodio_07:L36
+# Ep07 Cena09 - Cena na Aldeia
+Elfo Tess + Aldeia 7 9 Episodio_07:L40
+# Ep07 Cena10 - Cena no salao de Festa
+Luci Merquimio + SalaoDeFestas 7 10 Episodio_07:L44
+# Ep07 Cena11 - Cena na sala de cristal
+Elfo Luci + SalaDoCristal 7 11 Episodio_07:L48
+# Ep07 Cena12 - Cena no quarto da Bean
+Bean Tess + QuartoDaBean 7 12 Episodio_07:L52
+Elfo Tess + QuartoDaBean 7 12 Episodio_07:L53
+# Ep07 Cena13 - Cena no salao de Festa
+Luci Merquimio - SalaoDeFestas 7 13 Episodio_07:L57
+Benta Tess 0 SalaoDeFestas 7 13 Episodio_07:L58
+Elfo Tess 0 SalaoDeFestas 7 13 Episodio_07:L59
+Tess Zog - SalaoDeFestas 7 13 Episodio_07:L60
+Bruxerio Tess - SalaoDeFestas 7 13 Episodio_07:L61
+# Ep07 Cena14 - Cena na aldeia
+Bean Tess + Aldeia 7 14 Episodio_07:L65
+Elfo Tess - Aldeia 7 14 Episodio_07:L66
+# Ep07 Cena15 - Cena na floresta
+Merquimio Tess - Floresta 7 15 Episodio_07:L70
+# Ep07 Cena16 - Cena na aldeia
+Bean Elfo + Aldeia 7 16 Episodio_07:L74
+# Ep08 Cena01 - cena na igreja
+Dagnar Zog 0 Igreja 8 1 Episodio_08:L3
+# Ep08 Cena02 - cena no laboratorio
+Bruxerio Zog - Laboratorio 8 2 Episodio_08:L7
+# Ep08 Cena03 - cena na aldeia
+Bean Elfo 0 Aldeia 8 3 Episodio_08:L11
+# Ep08 Cena04 - cena no escritório do ovaldo
+Bruxerio Ovaldo + Escritorio 8 4 Episodio_08:L15
+# Ep08 Cena05 - cena na casa da bruxa
+Bruxerio Ovaldo + CasaDaBruxa 8 5 Episodio_08:L19
+# Ep08 Cena06 - cena na aldeia
+Elfo Jo - Aldeia 8 6 Episodio_08:L23
+Bean Elfo 0 Aldeia 8 6 Episodio_08:L24
+# Ep08 Cena07 - cena na sala do trono
+Ovaldo Zog 0 SalaDoTrono 8 7 Episodio_08:L28
+Bruxerio Zog 0 SalaDoTrono 8 7 Episodio_08:L29
+# Ep08 Cena08 - cena na floresta
+Bean Bruxerio 0 Floresta 8 8 Episodio_08:L33
+# Ep08 Cena09 - cena na casa nova da Bruxa
+Bruxa Bruxerio 0 CasaNovaDaBruxa 8 9 Episodio_08:L37
+# Ep08 Cena10 - cena na casquinha do diabo
+Bruxerio Malfo + CasquinhaDoDiabo 8 10 Episodio_08:L41
+Bean Malfo + CasquinhaDoDiabo 8 10 Episodio_08:L42
+Luci Malfo - CasquinhaDoDiabo 8 10 Episodio_08:L43
+# Ep08 Cena11 - cena na beira do mundo
+Bean Grifo + BeiraDoMundo 8 11 Episodio_08:L47
+Bruxerio Grifo + BeiraDoMundo 8 11 Episodio_08:L48
+Grifo Luci + BeiraDoMundo 8 11 Episodio_08:L49
+Bean Jo - BeiraDoMundo 8 11 Episodio_08:L50
+# Ep08 Cena12 - cena na floresta
+Bean Jo - Floresta 8 12 Episodio_08:L54
+Jo Luci 0 Floresta 8 12 Episodio_08:L55
+# Ep08 Cena13 - cena na navio
+Bean Elfo + Navio 8 13 Episodio_08:L59
+# Ep08 Cena14 - cena no deserto
+Bean Jo 0 Deserto 8 14 Episodio_08:L63
+Elfo Jo 0 Deserto 8 14 Episodio_08:L64
+# Ep08 Cena15 - cena na cidade perdida de cremorrah
+Bean Jo - CidadePerdida 8 15 Episodio_08:L68
+Bean Luci + CidadePerdida 8 15 Episodio_08:L69
+Bean Elfo + CidadePerdida 8 15 Episodio_08:L70
+Elfo Jo - CidadePerdida 8 15 Episodio_08:L71
+# Ep08 Cena16 - cena no deserto
+Bean Grifo + Deserto 8 16 Episodio_08:L75
+Elfo Grifo + Deserto 8 16 Episodio_08:L76
+Grifo Luci + Deserto 8 16 Episodio_08:L77
+# Ep09 Cena01 - cena quarto do Zog
+Oona Zog + QuartoDoZog 9 1 Episodio_09:L3
+# Ep09 Cena02 - cena noo céu
+Bean Luci 0 Ceu 9 2 Episodio_09:L7
+Bean Bruxerio 0 Ceu 9 2 Episodio_09:L8
+# Ep09 Cena03 - cena na entrada do Castelo
+Bruxerio Zog + EntradaDoCastelo 9 3 Episodio_09:L12
+Derek Zog - EntradaDoCastelo 9 3 Episodio_09:L13
+# Ep09 Cena04 - cena no laboratório do Bruxerio
+Bean Ovaldo 0 Laboratorio 9 4 Episodio_09:L17
+Elfo Zog - Laboratorio 9 4 Episodio_09:L18
+Bean Bruxerio 0 Laboratorio 9 4 Episodio_09:L19
+# Ep09 Cena05 - cena na entrada do Castelo
+Bean Elfo 0 EntradaDoCastelo 9 5 Episodio_09:L23
+# Ep09 Cena06 - cena na sala de reunião
+Bean Zog - SalaDeReunioes 9 6 Episodio_09:L27
+# Ep09 Cena07 - cena na cozinha
+Bean Ovaldo + Cozinha 9 7 Episodio_09:L31
+# Ep09 Cena08 - cena na floresta
+Elfo Luci + Floresta 9 8 Episodio_09:L35
+Bean Elfo + Floresta 9 8 Episodio_09:L36
+# Ep09 Cena09 - cena na floresta dos elfos antes do ataque
+#   obs: De 14:00 a 16:50
+Elfo ReiElfo - FlorestaDosElfos 9 9 Episodio_09:L41
+Bean ReiElfo + FlorestaDosElfos 9 9 Episodio_09:L42
+Beijoca Elfo 0 FlorestaDosElfos 9 9 Episodio_09:L43
+# Ep09 Cena10 - cena na floresta dos elfos após o inicio do ataque
+#   obs: De 16:51 a 21:09
+Bean ReiElfo + FlorestaDosElfos 9 10 Episodio_09:L49
+Bean Beijoca + FlorestaDosElfos 9 10 Episodio_09:L50
+Elfo ReiElfo + FlorestaDosElfos 9 10 Episodio_09:L51
+Beijoca Elfo + FlorestaDosElfos 9 10 Episodio_09:L52
+Luci ReiElfo + FlorestaDosElfos 9 10 Episodio_09:L53
+Beijoca Luci + FlorestaDosElfos 9 10 Episodio_09:L54
+Bean Elfo + Floresta 9 10 Episodio_09:L55
+# Ep09 Cena11 - cena na floresta
+Bean Ovaldo - Floresta 9 11 Episodio_09:L59
+# Ep09 Cena12 - cena na igreja
+Bean Zog 0 Igreja 9 12 Episodio_09:L63
+Bean Luci 0 Igreja 9 12 Episodio_09:L64
+Bean Dagnar + Igreja 9 12 Episodio_09:L65
+# Ep10 Cena01 - Cena na igreja
+Bean Dagnar + Igreja 10 1 Episodio_10:L3
+# Ep10 Cena02 - Cena no corredor do castelo
+Benta Dagnar 0 Castelo 10 2 Episodio_10:L7
+# Ep10 Cena03 - Cena no quarto do Zog
+Dagnar Zog + QuartoDoZog 10 3 Episodio_10:L11
+# Ep10 Cena04 - Cena na cozinha
+Bruxerio Ovaldo 0 Cozinha 10 4 Episodio_10:L15
+# Ep10 Cena05 - Cena no salao de festas
+Dagnar Oona - SalaoDeFestas 10 5 Episodio_10:L19
+# Ep10 Cena06 - Cena no cemitério
+Luci Tess 0 Cemiterio 10 6 Episodio_10:L23
+Dagnar Oona - Cemiterio 10 6 Episodio_10:L24
+Bean Oona - Cemiterio 10 6 Episodio_10:L25
+# Ep10 Cena07 - Cena na sala de reuniao
+Bruxerio Zog 0 SalaDeReunioes 10 7 Episodio_10:L29
+Oona Zog - SalaDeReunioes 10 7 Episodio_10:L30
+Bruxerio Oona - SalaDeReunioes 10 7 Episodio_10:L31
+# Ep10 Cena08 - Cena na sala da bola de crista
+Dagnar Zog 0 SalaDoCristal 10 8 Episodio_10:L35
+Bean Dagnar + SalaDoCristal 10 8 Episodio_10:L36
+# Ep10 Cena09 - Cena no jardim
+Dagnar Zog 0 Jardim 10 9 Episodio_10:L40
+Luci Zog + Jardim 10 9 Episodio_10:L41
+# Ep10 Cena10 - Cena ao por do sol
+Bean Dagnar + PorDoSol 10 10 Episodio_10:L45
+# Ep10 Cena11 - Cena na cozinha
+Oona Ovaldo + Cozinha 10 11 Episodio_10:L49
+# Ep10 Cena12 - Cena na taverna
+Bean Dagnar 0 Taverna 10 12 Episodio_10:L53
+# Ep10 Cena13 - Cena na sala de reuniao
+Bean Ovaldo 0 SalaDeReunioes 10 13 Episodio_10:L57
+Dagnar Zog 0 SalaDeReunioes 10 13 Episodio_10:L59
+# Ep10 Cena14 - Cena no quarto do Derek
+Derek Zog 0 QuartoDoDerek 10 14 Episodio_10:L63
+# Ep10 Cena15 - Cena na sala da bola de crista
+Bean Dagnar + SalaDoCristal 10 15 Episodio_10:L67
+# Ep10 Cena16 - Cena na sala secreta
+Bean Dagnar + SalaSecreta 10 16 Episodio_10:L71
+# Ep10 Cena17 - Cena nos corredores do castelo
+Ovaldo Zog 0 Castelo 10 17 Episodio_10:L75
+Luci Ovaldo - Castelo 10 17 Episodio_10:L76
+# Ep10 Cena18 - Cena na sala da bola de crista
+Luci Zog + SalaDoCristal 10 18 Episodio_10:L80
+# Ep10 Cena19 - Cena na sala secreta
+Bean Dagnar + SalaSecreta 10 19 Episodio_10:L84
+Dagnar Zog - SalaSecreta 10 19 Episodio_10:L85
+# Ep10 Cena20 - Cena no navio
+Bean Dagnar 0 Navio 10 20 Episodio_10:L89
+
+# REGISTROS EXCLUIDOS (personagem sem nome proprio e fora do dicionario):
+# EXCLUIDO Episodio_01:L39 -> Elfo Fazendeiro - Fazenda
+# EXCLUIDO Episodio_09:L44 -> PapaiElfo Elfo + florestaDosElfos
