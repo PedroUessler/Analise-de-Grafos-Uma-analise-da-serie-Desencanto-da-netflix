@@ -48,6 +48,9 @@ Malfo - O filósofo
 
 Grifo - A última fêmea da espécie
 
+Jo - O maior exorcista de todos
+
+Tess - Giganta "namorada" do Elfo por um tempo.
 
 
 **Personagens Secundários:**
