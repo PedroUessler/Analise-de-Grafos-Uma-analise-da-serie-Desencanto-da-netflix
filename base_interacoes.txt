@@ -16,7 +16,7 @@
 # DIRECIONALIDADE: rede NAO DIRECIONADA. Nenhum registro e direcionado; a ordem dos campos
 #   personagem1/personagem2 NAO tem significado (aqui esta em ordem alfabetica).
 #
-# DEFINICOES ADOTADAS PELA EQUIPE (arquivo Definicoes.md):
+# DEFINICOES ADOTADAS NO TRABALHO (arquivo Definicoes.md):
 #   INTERACAO: dois personagens realizam alguma acao entre si que impacta o contexto da cena.
 #     - Limite de 1 interacao por dupla de personagens por ambiente (dentro da cena); o tipo (sinal) e dado pelo contexto completo no ambiente.
 #     - Exemplo +: um salva a vida do outro, mesmo sem falarem. Exemplo -: a escolha de um magoa o outro.
@@ -34,14 +34,12 @@
 # DECISOES DE NORMALIZACAO (feitas na consolidacao dos 10 arquivos):
 #   1. Grafias unificadas: Bruxelio->Bruxerio; Dagmar->Dagnar (grafia do dicionario); lorenjo/ovaldo/jo/luci em minuscula; "Rei Elfo"->ReiElfo; Chas (dicionario) = Chaz (dados) -> ID Chaz.
 #   2. Elfo e o personagem principal, distinto de ReiElfo e Beijoca. Bruxa (casa de doces) e distinta de Bruxerio (bruxo do rei).
-#   3. Episodio_07.txt dizia "Episodio 6" no cabecalho; o episodio foi definido pelo nome do arquivo. O ep. 4 vem de Episodio_04_1.txt.
+#   3. O ep. 4 vem de Episodio_04_1.txt.
 #   4. Ambientes unificados por grafia (laboratorio/Laboratorio, barco/navio, corredor/CorredorDoCastelo, saladeFestas/SalaoDeFestas).
 #   5. Regra de 1 interacao por dupla/ambiente/cena: removida 1 duplicata (ep.10: Bean Ovaldo 0 e Ovaldo Bean 0).
 #   6. Ep.3, vulcao: "Jo Elfo -" e "Elfo Jo +" (mesma dupla, mesma cena, sinais opostos) fundidos em um registro 0 (acao ambigua = neutra).
 #   7. Personagens Fazendeiro e PapaiElfo EXCLUIDOS: nao tem nome proprio, nao constam no dicionario e aparecem em uma unica cena (ver linhas "# EXCLUIDO" no fim).
-#   8. Jo e Tess foram adicionados ao dicionario pela equipe (Jo: o maior exorcista de todos; Tess: uma "namorada" do Elfo por um tempo).
-#   9. CarlosAlberto, Fada e Malfo aparecem em uma unica cena com interacao registrada, mas constam no dicionario: mantidos (a confirmar).
-#  10. Ambiente Spa (ep.4, Zog e Chaz): local nao especificado na trama, fora da aldeia e do castelo -> macro-categoria propria.
+#   8. Ambiente Spa (ep.4, Zog e Chaz): local nao especificado na trama, fora da aldeia e do castelo -> macro-categoria propria.
 #
 # DICIONARIO DE PERSONAGENS (formato: "# P id | nome canonico"):
 # P Bean | Bean - princesa da Terra dos Sonhos, protagonista
